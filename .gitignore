@@ -5,3 +5,7 @@ Gemfile.lock
 .jekyll-metadata
 vendor
 briefing-orquestracao.md
+# Segredos locais (ex.: token do Private App usado uma única vez em
+# scripts/hubspot/create-form.py) — nunca versionar.
+.env.local
+.env

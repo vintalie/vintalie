@@ -128,4 +128,85 @@
     // Carrega o índice assim que a página estiver pronta
     loadIndex();
   })();
+
+  // ---- Formulário de leads -> HubSpot (Forms API v3, sem token no front-end) ----
+  // Endpoint: POST /submissions/v3/integration/submit/{portalId}/{formGuid}
+  // Configuração em _config.yml (hubspot.portal_id, hubspot.form_guid, hubspot.fields).
+  (function () {
+    const form = document.getElementById('lead-form-hubspot');
+    if (!form) return;
+
+    const feedback = document.getElementById('lead-form-feedback');
+    const submitBtn = form.querySelector('[type="submit"]');
+    const portalId = {{ site.hubspot.portal_id | jsonify }};
+    const formGuid = {{ site.hubspot.form_guid | jsonify }};
+    const fieldMap = {{ site.hubspot.fields | jsonify }} || {};
+
+    function setFeedback(message, type) {
+      if (!feedback) return;
+      feedback.textContent = message || '';
+      feedback.className = 'form-feedback' + (type ? ' is-' + type : '');
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      if (!portalId || !formGuid) {
+        // Não configurado ainda: não posta para placeholder nenhum.
+        console.warn('[HubSpot] portal_id/form_guid vazios em _config.yml — envio desativado. ' +
+          'Preencha com os IDs do formulário no HubSpot para ativar.');
+        setFeedback('Não foi possível enviar agora. Fale com a gente pelo WhatsApp (13) 98141-2290.', 'error');
+        return;
+      }
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      const fields = [];
+      const push = function (internalName, value) {
+        if (internalName && value !== undefined && String(value).trim() !== '') {
+          fields.push({ name: internalName, value: String(value).trim() });
+        }
+      };
+
+      // Nome completo: separa nome/sobrenome se o formulário HubSpot tiver campo próprio.
+      const fullName = (data.nome || '').trim();
+      if (fieldMap.sobrenome) {
+        const parts = fullName.split(/\s+/);
+        push(fieldMap.nome, parts.shift() || '');
+        push(fieldMap.sobrenome, parts.join(' '));
+      } else {
+        push(fieldMap.nome, fullName);
+      }
+      ['email', 'empresa', 'servico', 'porte', 'estagio', 'mensagem'].forEach(function (key) {
+        push(fieldMap[key], data[key]);
+      });
+
+      const hutkMatch = document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/);
+      const context = { pageUri: window.location.href, pageName: document.title };
+      if (hutkMatch) context.hutk = hutkMatch[1];
+
+      const originalBtn = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = 'Enviando...'; }
+      setFeedback('', '');
+
+      try {
+        const res = await fetch(
+          'https://api.hsforms.com/submissions/v3/integration/submit/' +
+          encodeURIComponent(portalId) + '/' + encodeURIComponent(formGuid),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: fields, context: context })
+          }
+        );
+        if (!res.ok) throw new Error('HubSpot HTTP ' + res.status);
+        form.reset();
+        setFeedback('Recebido! Obrigado pelo contato — nosso time vai falar com você em breve.', 'success');
+      } catch (err) {
+        console.error('[HubSpot] falha no envio:', err);
+        setFeedback('Não foi possível enviar agora. Tente de novo ou fale com a gente pelo WhatsApp (13) 98141-2290.', 'error');
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalBtn; }
+      }
+    });
+  })();
 </script>

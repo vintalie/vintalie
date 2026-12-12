@@ -5,7 +5,16 @@
     • porte da empresa
     • estágio (o que busca)
   Isso permite ao time priorizar e personalizar o atendimento.
-  O formulário aponta para o endpoint de destino (ajuste o action conforme seu provedor).
+
+  Integração HubSpot (Forms API v3):
+    O envio é feito via JavaScript em _includes/scripts.html para
+    POST https://api.hsforms.com/submissions/v3/integration/submit/{portalId}/{formGuid}
+    configurados em _config.yml (hubspot.portal_id / hubspot.form_guid),
+    com o mapa de campos em hubspot.fields (Internal names do HubSpot).
+    Esse endpoint é público (não usa token), portanto nenhum segredo vai
+    para o código. Enquanto portal_id/form_guid estiverem vazios, o
+    formulário NÃO é enviado (evita postar para um endpoint placeholder)
+    e exibe um aviso apenas no console do navegador.
 -->
 <section id="lead-form" class="form-section">
   <span id="contato" class="anchor-target" aria-hidden="true"></span>
@@ -16,7 +25,7 @@
     entendendo seu contexto e propõe a solução certa.
   </p>
 
-  <form class="form-group" action="https://formspree.io/f/seu-id" method="POST">
+  <form class="form-group" id="lead-form-hubspot" method="POST">
 
     <!-- Dados de contato -->
     <input type="text" name="nome" placeholder="Seu nome completo" autocomplete="name" required />
@@ -60,6 +69,8 @@
       <i class="fas fa-paper-plane" style="margin-right:10px;"></i>Quero evoluir minha marca
     </button>
   </form>
+
+  <div class="form-feedback" id="lead-form-feedback" role="status" aria-live="polite"></div>
 
   <p class="form-note">
     Ao enviar, você concorda com nossa política de privacidade.
