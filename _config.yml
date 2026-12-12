@@ -8,6 +8,33 @@ url: "https://vintalie.com.br"
 gtm_id: "G-J367W8C80H"
 
 # ============================================================================
+# HubSpot — integração do formulário de leads (Forms API v3, pública)
+#   Endpoint usado pelo JS (sem token/segredo no front-end):
+#     POST https://api.hsforms.com/submissions/v3/integration/submit/{portal_id}/{form_guid}
+#   Para ativar, preencha portal_id e form_guid (HubSpot > Marketing >
+#   Formulários > abrir o formulário > "</ Embed" / detalhes) e crie no
+#   formulário os campos com os "Internal name" de `fields` abaixo.
+#   ATENÇÃO: NÃO coloque Service Key / token aqui — este é um site estático
+#   (GitHub Pages) e qualquer segredo versionado fica público. A Service Key
+#   (Development > Keys > Service keys, substituta dos legados Private Apps)
+#   serve apenas no setup via scripts/hubspot/create-form.py, lida do
+#   .env.local (ignorado pelo git), e é apagada ao final. O site em si nunca
+#   precisa dela: a submissão usa só portal_id + form_guid (públicos).
+# ============================================================================
+hubspot:
+  portal_id: "52357848"
+  form_guid: "4d1eeb46-00be-4f11-a2d3-623457eefda0"
+  fields:        # nome do campo no site -> Internal name no HubSpot
+    nome: "firstname"
+    sobrenome: ""  # opcional: se o formulário separar nome/sobrenome
+    email: "email"
+    empresa: "company"
+    servico: "servico_de_interesse"
+    porte: "porte_da_empresa"
+    estagio: "estagio"
+    mensagem: "message"
+
+# ============================================================================
 # Coleções
 #   • testimonials : depoimentos de clientes
 #   • servicos     : artigos de serviço (mesma lógica do blog: categorias + paginação)
@@ -71,3 +98,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - Containerfile
+  - scripts
+  - .env.local
+  - .env.local.example
